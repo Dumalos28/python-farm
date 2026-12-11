@@ -132,10 +132,10 @@ android.skip_update = False
 
 # (str) Extra xml to write directly inside the <manifest> element of AndroidManifest.xml
 # use that to provide a custom filename for the theme
-#android.extra_manifest_xml = 
+#android.extra_manifest_xml =
 
 # (str) Extra xml to write directly inside the <manifest><application> tag of AndroidManifest.xml
-#android.extra_application_xml = 
+#android.extra_application_xml =
 
 # (str) Full name including package path of the Java class that implements PythonService
 #android.service_class_name = org.kivy.android.PythonService
