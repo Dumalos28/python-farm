@@ -81,7 +81,7 @@ jobs:
           yes | "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" --licenses > /dev/null 2>&1 || true
           
           # Install multiple build-tools versions (p4a may request various versions)
-          for bt in "34.0.0" "35.0.0" "36.0.0" "37.0.0"; do
+          for bt in "34.0.0" "35.0.0" "36.0.0" "37.0.0" "38.0.0" "39.0.0" "40.0.0"; do
             if [ ! -d "$BUILDOZER_SDK/build-tools/$bt" ]; then
               "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;$bt" 2>/dev/null || true
             fi
