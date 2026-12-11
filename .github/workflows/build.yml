@@ -61,15 +61,26 @@ jobs:
           # Ensure buildozer SDK directory exists
           mkdir -p "$BUILDOZER_SDK"
           
-          # Let buildozer download SDK initially
-          # We'll run a quick buildozer command to trigger SDK download
-          buildozer android debug 2>&1 | head -50 || true
+          # Copy cmdline-tools from system SDK (it has everything we need)
+          SYSTEM_SDK="/usr/local/lib/android/sdk"
+          mkdir -p "$BUILDOZER_SDK/cmdline-tools"
+          cp -r "$SYSTEM_SDK/cmdline-tools/latest" "$BUILDOZER_SDK/cmdline-tools/latest"
           
-          # Now install build-tools 34.0.0 (the stable version we need)
-          if [ -f "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
-            "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;34.0.0"
-            "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;38.0.0" 2>/dev/null || true
-          fi
+          # Create tools/bin/sdkmanager symlink (buildozer expects this)
+          mkdir -p "$BUILDOZER_SDK/tools/bin"
+          ln -sf "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" "$BUILDOZER_SDK/tools/bin/sdkmanager"
+          
+          # Copy platform-tools and platforms
+          for dir in platform-tools platforms; do
+            if [ -d "$SYSTEM_SDK/$dir" ]; then
+              cp -r "$SYSTEM_SDK/$dir" "$BUILDOZER_SDK/"
+            fi
+          done
+          
+          # Install build-tools 34.0.0 (from buildozer.spec) and 38.0.0 (p4a may request)
+          for bt in "34.0.0" "38.0.0"; do
+            "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;$bt" 2>/dev/null || true
+          done
           
           # Accept licenses
           yes | "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" --licenses > /dev/null 2>&1 || true
@@ -77,6 +88,9 @@ jobs:
       - name: Build Debug APK
         run: |
           buildozer -v android debug
+        env:
+          ANDROID_SDK_ROOT: "$HOME/.buildozer/android/platform/android-sdk"
+          ANDROID_NDK_ROOT: "$HOME/.buildozer/android/platform/android-ndk-r25b"
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -89,6 +103,9 @@ jobs:
         if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
         run: |
           buildozer -v android release
+        env:
+          ANDROID_SDK_ROOT: "$HOME/.buildozer/android/platform/android-sdk"
+          ANDROID_NDK_ROOT: "$HOME/.buildozer/android/platform/android-ndk-r25b"
 
       - name: Upload Release AAB
         if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
