@@ -11,7 +11,7 @@ jobs:
   build:
     name: Build APK / AAB
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
@@ -44,7 +44,7 @@ jobs:
           pip install --user git+https://github.com/kivy/buildozer.git@master
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
-      - name: Cache buildozer & Android SDK
+      - name: Cache buildozer & Android SDK/NDK
         uses: actions/cache@v4
         with:
           path: |
@@ -54,51 +54,13 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-buildozer-
 
-      - name: Prepare Android SDK & symlink sdkmanager for buildozer
-        run: |
-          # Use GitHub's pre-installed Android SDK
-          SYSTEM_SDK="/usr/local/lib/android/sdk"
-          BUILDOZER_SDK="$HOME/.buildozer/android/platform/android-sdk"
-          
-          # Ensure buildozer SDK directory exists
-          mkdir -p "$BUILDOZER_SDK"
-          
-          # Symlink cmdline-tools so buildozer finds sdkmanager at tools/bin/sdkmanager
-          # buildozer expects: $ANDROID_SDK_ROOT/tools/bin/sdkmanager
-          # GitHub provides: $SYSTEM_SDK/cmdline-tools/latest/bin/sdkmanager
-          mkdir -p "$BUILDOZER_SDK/tools/bin"
-          ln -sf "$SYSTEM_SDK/cmdline-tools/latest/bin/sdkmanager" "$BUILDOZER_SDK/tools/bin/sdkmanager"
-          
-          # Also symlink platform-tools and build-tools if they exist
-          for dir in platform-tools build-tools; do
-            if [ -d "$SYSTEM_SDK/$dir" ]; then
-              ln -sfn "$SYSTEM_SDK/$dir" "$BUILDOZER_SDK/$dir"
-            fi
-          done
-          
-          # Symlink platforms (for compileSdkVersion)
-          if [ -d "$SYSTEM_SDK/platforms" ]; then
-            ln -sfn "$SYSTEM_SDK/platforms" "$BUILDOZER_SDK/platforms"
-          fi
-          
-          # Accept licenses using system sdkmanager
-          yes | "$SYSTEM_SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          
-          # Ensure build-tools 34.0.0 is installed (GitHub runner usually has it)
-          if [ ! -d "$SYSTEM_SDK/build-tools/34.0.0" ]; then
-            "$SYSTEM_SDK/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0"
-          fi
-          
-          # Set ANDROID_SDK_ROOT for buildozer
-          echo "ANDROID_SDK_ROOT=$BUILDOZER_SDK" >> $GITHUB_ENV
-          echo "ANDROID_NDK_ROOT=$HOME/.buildozer/android/platform/android-ndk-r25b" >> $GITHUB_ENV
-
       - name: Build Debug APK
         run: |
           buildozer -v android debug
         env:
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
-          ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_ROOT }}
+          # Let buildozer download its own SDK/NDK to avoid symlink issues
+          ANDROID_SDK_ROOT: ""
+          ANDROID_NDK_ROOT: ""
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -112,8 +74,8 @@ jobs:
         run: |
           buildozer -v android release
         env:
-          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
-          ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_ROOT }}
+          ANDROID_SDK_ROOT: ""
+          ANDROID_NDK_ROOT: ""
 
       - name: Upload Release AAB
         if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
