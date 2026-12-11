@@ -54,7 +54,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-buildozer-
 
-      - name: Prepare Android SDK (use system SDK with multiple build-tools)
+      - name: Prepare Android SDK (use system SDK directly)
         run: |
           SYSTEM_SDK="/usr/local/lib/android/sdk"
           BUILDOZER_SDK="$HOME/.buildozer/android/platform/android-sdk"
@@ -70,22 +70,22 @@ jobs:
           mkdir -p "$BUILDOZER_SDK/tools/bin"
           ln -sf "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" "$BUILDOZER_SDK/tools/bin/sdkmanager"
           
-          # Copy platform-tools, build-tools, and platforms from system SDK
-          for dir in platform-tools build-tools platforms; do
+          # Copy platform-tools and platforms from system SDK
+          for dir in platform-tools platforms; do
             if [ -d "$SYSTEM_SDK/$dir" ]; then
               cp -r "$SYSTEM_SDK/$dir" "$BUILDOZER_SDK/"
             fi
           done
           
+          # For build-tools, we only copy the specific version we need (34.0.0)
+          # This prevents p4a from detecting multiple versions and trying to use the latest (rc)
+          if [ -d "$SYSTEM_SDK/build-tools/34.0.0" ]; then
+            mkdir -p "$BUILDOZER_SDK/build-tools"
+            cp -r "$SYSTEM_SDK/build-tools/34.0.0" "$BUILDOZER_SDK/build-tools/34.0.0"
+          fi
+          
           # Accept licenses
           yes | "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" --licenses > /dev/null 2>&1 || true
-          
-          # Install multiple build-tools versions (p4a may request various versions)
-          for bt in "34.0.0" "35.0.0" "36.0.0" "37.0.0" "38.0.0" "39.0.0" "40.0.0"; do
-            if [ ! -d "$BUILDOZER_SDK/build-tools/$bt" ]; then
-              "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;$bt" 2>/dev/null || true
-            fi
-          done
           
           # Set ANDROID_SDK_ROOT for buildozer
           echo "ANDROID_SDK_ROOT=$BUILDOZER_SDK" >> $GITHUB_ENV
