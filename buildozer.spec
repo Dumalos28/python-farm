@@ -225,7 +225,7 @@ android.python_variant = debug
 #p4a.url = https://github.com/kivy/python-for-android
 
 # (str) python-for-android branch to use for checkout
-p4a.branch = v2024.06.18
+p4a.branch = v2026.05.09
 
 # (bool) If True, then skip trying to update the p4a checkout
 #p4a.skip_update = False
