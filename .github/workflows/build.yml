@@ -79,11 +79,16 @@ jobs:
           
           # Install build-tools 34.0.0 (from buildozer.spec) and 38.0.0 (p4a may request)
           for bt in "34.0.0" "38.0.0"; do
-            "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;$bt" 2>/dev/null || true
+            echo "Installing build-tools $bt..."
+            "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;$bt" || true
           done
           
           # Accept licenses
           yes | "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" --licenses > /dev/null 2>&1 || true
+          
+          # Debug: show what we have
+          echo "=== Build tools installed ==="
+          ls -la "$BUILDOZER_SDK/build-tools/" || echo "No build-tools folder"
 
       - name: Build Debug APK
         run: |
