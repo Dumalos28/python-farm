@@ -54,13 +54,47 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-buildozer-
 
+      - name: Prepare Android SDK (use system SDK with build-tools 34.0.0)
+        run: |
+          SYSTEM_SDK="/usr/local/lib/android/sdk"
+          BUILDOZER_SDK="$HOME/.buildozer/android/platform/android-sdk"
+          
+          # Ensure buildozer SDK directory exists
+          mkdir -p "$BUILDOZER_SDK"
+          
+          # Copy cmdline-tools from system SDK
+          mkdir -p "$BUILDOZER_SDK/cmdline-tools"
+          cp -r "$SYSTEM_SDK/cmdline-tools/latest" "$BUILDOZER_SDK/cmdline-tools/latest"
+          
+          # Create tools/bin/sdkmanager symlink (buildozer expects this)
+          mkdir -p "$BUILDOZER_SDK/tools/bin"
+          ln -sf "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" "$BUILDOZER_SDK/tools/bin/sdkmanager"
+          
+          # Copy platform-tools, build-tools, and platforms from system SDK
+          for dir in platform-tools build-tools platforms; do
+            if [ -d "$SYSTEM_SDK/$dir" ]; then
+              cp -r "$SYSTEM_SDK/$dir" "$BUILDOZER_SDK/"
+            fi
+          done
+          
+          # Accept licenses
+          yes | "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" --licenses > /dev/null 2>&1 || true
+          
+          # Ensure build-tools 34.0.0 is available (not 38.0.0rc1)
+          if [ ! -d "$BUILDOZER_SDK/build-tools/34.0.0" ]; then
+            "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;34.0.0"
+          fi
+          
+          # Set ANDROID_SDK_ROOT for buildozer
+          echo "ANDROID_SDK_ROOT=$BUILDOZER_SDK" >> $GITHUB_ENV
+          echo "ANDROID_NDK_ROOT=$HOME/.buildozer/android/platform/android-ndk-r25b" >> $GITHUB_ENV
+
       - name: Build Debug APK
         run: |
           buildozer -v android debug
         env:
-          # Let buildozer download its own SDK/NDK to avoid symlink issues
-          ANDROID_SDK_ROOT: ""
-          ANDROID_NDK_ROOT: ""
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_ROOT }}
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
@@ -74,8 +108,8 @@ jobs:
         run: |
           buildozer -v android release
         env:
-          ANDROID_SDK_ROOT: ""
-          ANDROID_NDK_ROOT: ""
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_ROOT }}
 
       - name: Upload Release AAB
         if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
