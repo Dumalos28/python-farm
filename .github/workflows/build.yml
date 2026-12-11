@@ -12,20 +12,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Pin stable Android build-tools
+      - name: Install Buildozer and system dependencies
         run: |
-          sed -i 's/^#* *android.build_tools.*/android.build_tools = 34.0.0/' buildozer.spec
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake
+          pip install --break-system-packages --upgrade pip
+          pip install --break-system-packages buildozer cython==0.29.36 virtualenv
 
-      - name: Build with Buildozer
-        id: buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
-        with:
-          command: buildozer -v android debug
-          buildozer_version: stable
+      - name: Pre-install Android SDK build-tools and configure spec
+        run: |
+          mkdir -p ~/.buildozer/android/platform/android-sdk
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "platform-tools" "build-tools;34.0.0" "platforms;android-33"
+          grep -q "^android.build_tools" buildozer.spec && sed -i 's/^#* *android.build_tools.*/android.build_tools = 34.0.0/' buildozer.spec || echo "android.build_tools = 34.0.0" >> buildozer.spec
+          grep -q "^android.accept_sdk_license" buildozer.spec && sed -i 's/^#* *android.accept_sdk_license.*/android.accept_sdk_license = True/' buildozer.spec || echo "android.accept_sdk_license = True" >> buildozer.spec
+
+      - name: Build APK with Buildozer
+        run: |
+          yes | buildozer -v android debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: python-farm-apk
-          path: ${{ steps.buildozer.outputs.filename }}
+          path: bin/*.apk
           
