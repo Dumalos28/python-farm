@@ -199,7 +199,7 @@ android.use_gradle = True
 #android.gradle_build_file =
 
 # (str) Gradle properties file to use
-#android.gradle_properties_file =
+android.gradle_properties_file = gradle.properties
 
 # (list) List of files to include in the app assets
 #android.assets =
