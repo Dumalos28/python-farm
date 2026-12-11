@@ -249,7 +249,7 @@ p4a.bootstrap = sdl2
 #p4a.port =
 
 # (list) Pass extra arguments to p4a
-p4a.extra_args = --build-tools-version=34.0.0
+# p4a.extra_args = --build-tools-version=34.0.0
 
 #
 # iOS specific
