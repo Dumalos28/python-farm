@@ -225,7 +225,7 @@ android.python_variant = debug
 #p4a.url = https://github.com/kivy/python-for-android
 
 # (str) python-for-android branch to use for checkout
-p4a.branch = master
+p4a.branch = 2024.06.17
 
 # (bool) If True, then skip trying to update the p4a checkout
 #p4a.skip_update = False
@@ -249,7 +249,7 @@ p4a.bootstrap = sdl2
 #p4a.port =
 
 # (list) Pass extra arguments to p4a
-#p4a.extra_args =
+p4a.extra_args = --build-tools-version=34.0.0
 
 #
 # iOS specific
