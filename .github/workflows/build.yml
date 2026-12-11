@@ -12,19 +12,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
       - name: Install Buildozer and system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake
-          pip install --break-system-packages --upgrade pip
-          pip install --break-system-packages buildozer cython==0.29.36 virtualenv
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev automake
+          pip install --upgrade pip setuptools wheel
+          pip install buildozer cython==0.29.36 virtualenv
 
-      - name: Pre-install Android SDK build-tools and configure spec
+      - name: Prepare Android SDK and symlink sdkmanager
         run: |
-          mkdir -p ~/.buildozer/android/platform/android-sdk
-          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "platform-tools" "build-tools;34.0.0" "platforms;android-33"
-          grep -q "^android.build_tools" buildozer.spec && sed -i 's/^#* *android.build_tools.*/android.build_tools = 34.0.0/' buildozer.spec || echo "android.build_tools = 34.0.0" >> buildozer.spec
-          grep -q "^android.accept_sdk_license" buildozer.spec && sed -i 's/^#* *android.accept_sdk_license.*/android.accept_sdk_license = True/' buildozer.spec || echo "android.accept_sdk_license = True" >> buildozer.spec
+          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_DIR/tools/bin"
+          ln -sf /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "$SDK_DIR/tools/bin/sdkmanager"
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root="$SDK_DIR" "platform-tools" "build-tools;34.0.0" "platforms;android-33"
+          sed -i '/^#* *android\.skip_update/d' buildozer.spec
+          sed -i '/^#* *android\.accept_sdk_license/d' buildozer.spec
+          sed -i '/^\[app\]/a android.skip_update = True\nandroid.accept_sdk_license = True' buildozer.spec
 
       - name: Build APK with Buildozer
         run: |
