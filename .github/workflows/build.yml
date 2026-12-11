@@ -54,7 +54,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-buildozer-
 
-      - name: Prepare Android SDK (use system SDK with build-tools 34.0.0 and 38.0.0)
+      - name: Prepare Android SDK (use system SDK with multiple build-tools)
         run: |
           SYSTEM_SDK="/usr/local/lib/android/sdk"
           BUILDOZER_SDK="$HOME/.buildozer/android/platform/android-sdk"
@@ -80,10 +80,10 @@ jobs:
           # Accept licenses
           yes | "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" --licenses > /dev/null 2>&1 || true
           
-          # Install build-tools 34.0.0 (from buildozer.spec) and 38.0.0 (p4a may request this)
-          for bt in "34.0.0" "38.0.0"; do
+          # Install multiple build-tools versions (p4a may request various versions)
+          for bt in "34.0.0" "35.0.0" "36.0.0" "37.0.0"; do
             if [ ! -d "$BUILDOZER_SDK/build-tools/$bt" ]; then
-              "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;$bt"
+              "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;$bt" 2>/dev/null || true
             fi
           done
           
