@@ -70,17 +70,11 @@ jobs:
           mkdir -p "$BUILDOZER_SDK/tools/bin"
           ln -sf "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" "$BUILDOZER_SDK/tools/bin/sdkmanager"
           
-          # Copy platform-tools and platforms
-          for dir in platform-tools platforms; do
+          # Copy platform-tools, build-tools, and platforms from system SDK
+          for dir in platform-tools build-tools platforms; do
             if [ -d "$SYSTEM_SDK/$dir" ]; then
               cp -r "$SYSTEM_SDK/$dir" "$BUILDOZER_SDK/"
             fi
-          done
-          
-          # Install build-tools 34.0.0 (from buildozer.spec) and 38.0.0 (p4a may request)
-          for bt in "34.0.0" "38.0.0"; do
-            echo "Installing build-tools $bt..."
-            "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;$bt" || true
           done
           
           # Accept licenses
