@@ -54,7 +54,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-buildozer-
 
-      - name: Prepare Android SDK (use system SDK with build-tools 34.0.0)
+      - name: Prepare Android SDK (use system SDK with build-tools 34.0.0 and 38.0.0)
         run: |
           SYSTEM_SDK="/usr/local/lib/android/sdk"
           BUILDOZER_SDK="$HOME/.buildozer/android/platform/android-sdk"
@@ -80,10 +80,12 @@ jobs:
           # Accept licenses
           yes | "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" --licenses > /dev/null 2>&1 || true
           
-          # Ensure build-tools 34.0.0 is available (not 38.0.0rc1)
-          if [ ! -d "$BUILDOZER_SDK/build-tools/34.0.0" ]; then
-            "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;34.0.0"
-          fi
+          # Install build-tools 34.0.0 (from buildozer.spec) and 38.0.0 (p4a may request this)
+          for bt in "34.0.0" "38.0.0"; do
+            if [ ! -d "$BUILDOZER_SDK/build-tools/$bt" ]; then
+              "$BUILDOZER_SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$BUILDOZER_SDK" "build-tools;$bt"
+            fi
+          done
           
           # Set ANDROID_SDK_ROOT for buildozer
           echo "ANDROID_SDK_ROOT=$BUILDOZER_SDK" >> $GITHUB_ENV
